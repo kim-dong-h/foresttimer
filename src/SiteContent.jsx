@@ -1,6 +1,6 @@
 import React from 'react';
 import { SiteLinks, SiteNavigation } from './SiteNavigation.jsx';
-import { CONTENT_UPDATED, SITE_EMAIL, SITE_OPERATOR, contentRoutes, siteHref } from './siteRoutes.js';
+import { SITE_EMAIL, SITE_OPERATOR, contentRoutes, siteHref } from './siteRoutes.js';
 import { guideArticles } from './guideContent.js';
 
 export function ContentTable({ table }) {
@@ -115,12 +115,24 @@ export default function SiteContent({ page, language = 'ko', pathname = globalTh
     <SiteNavigation language={language} current={current} pathname={pathname} />
     <main className="content-main">
       <header className="content-heading">
-        <p className="content-eyebrow">FOREST TIMER / {article || page === 'guides' ? 'FIELD GUIDE' : 'SITE INFORMATION'}</p>
+        {page !== 'games' && <p className="content-eyebrow">FOREST TIMER / {article || page === 'guides' ? 'FIELD GUIDE' : 'SITE INFORMATION'}</p>}
         <a className="content-language" href={siteHref(page, en ? 'ko' : 'en', pathname)} hrefLang={en ? 'ko' : 'en'}>{en ? '한국어' : 'English'} →</a>
         <h1>{route.title}</h1><p className="content-intro">{route.description}</p>
-        <p className="content-meta"><span>{en ? 'Written and maintained by' : '작성·관리'} {SITE_OPERATOR}</span><span>{en ? 'Updated' : '최종 수정'} <time dateTime={CONTENT_UPDATED}>{CONTENT_UPDATED}</time></span></p>
+        <p className="content-meta"><span>{en ? 'Written and maintained by' : '작성·관리'} {SITE_OPERATOR}</span><span>{en ? 'Updated' : '최종 수정'} <time dateTime={route.updated}>{route.updated}</time></span></p>
       </header>
       <article className="content-article" aria-label={route.title}>
+        {page === 'games' && <div className="game-list">
+          {[
+            ['couriers', en ? 'Counterpost' : '엇갈린 배달부', en ? 'Guide two couriers with one set of arrows. Horizontal moves send them in opposite directions. Reach both mailboxes together through 100 puzzles. Korean interface.' : '방향키 하나로 두 배달부를 움직이세요. 좌우로는 서로 반대로 이동합니다. 100개의 지도에서 두 우편함에 동시에 도착하면 성공입니다.'],
+            ['orbit-ward', 'Orbit Ward', en ? 'Deploy units on a 7 × 5 board to defend the core through 100 waves. Select a unit card and click an empty tile to buy it.' : '7 × 5 보드에서 유닛 카드를 고르고 빈칸에 배치하세요. 적이 외곽을 한 바퀴 돌기 전에 막아 코어를 지키는 100웨이브 디펜스입니다. 게임 화면은 영어입니다.'],
+          ].map(([slug, title, description]) => <section key={slug} className="game-card">
+            <a href={siteHref('games', 'ko', pathname) + slug + '/'} aria-label={title}>
+              <img src={siteHref('games', 'ko', pathname) + slug + '/preview.png'} alt="" width="640" height="360" />
+              <h2>{title} <span aria-hidden="true">→</span></h2>
+            </a>
+            <p>{description}</p>
+          </section>)}
+        </div>}
         {page === 'about' && <About language={language} pathname={pathname} />}
         {page === 'contact' && <Contact language={language} pathname={pathname} />}
         {page === 'privacy' && <Privacy language={language} pathname={pathname} />}

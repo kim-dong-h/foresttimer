@@ -50,3 +50,10 @@
   .content-intro { font-size: 12px; }
   .guide-grid { grid-template-columns: 1fr; }
 }
+
+.game-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 28px; }
+.content-article .game-card { margin: 0; padding: 0; border: 0; }
+.game-card a { display: block; text-decoration: none; }
+.game-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #203332; }
+.game-card h2 { margin: 12px 0 0; }
+.game-card a:hover h2, .game-card a:focus-visible h2 { text-decoration: underline; }

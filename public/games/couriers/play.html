@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141325">
+<title>엇갈린 배달부</title>
+<script>
+(() => {
+  let first = null;
+  const note = (kind,value) => { first ??= {kind,detail:String(value).slice(0,400)}; };
+  window.addEventListener('error', e => {
+    const target = e.target;
+    note('error',e.message || target?.getAttribute?.('src') || target?.getAttribute?.('href') || '리소스 오류');
+  },true);
+  window.addEventListener('unhandledrejection', e => note('unhandledrejection',e.reason));
+  window.readQaDiagnostics = () => ({firstError:first && {...first},
+    resourceProtocols:[...new Set(performance.getEntriesByType('resource').map(r => new URL(r.name,location.href).protocol))]});
+})();
+</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<style>
+/* Night-crossing postcard and shared courier silhouettes. No raster assets. */
+.postcard{background:linear-gradient(168deg,#14162e 12%,#3c345f 55%,#a8667b 81%,#e5a17b)}
+.moon{right:26%;top:10%;height:65%;background:repeating-linear-gradient(0deg,#ffd7a2 0 5px,#f0af94 5px 6px  );box-shadow:0 0 0 6px #f7bf9d38,0 0 0 13px #f7bf9d26}
+.moon::after{content:'';position:absolute;inset:18% -24%;border:1px solid #ffe4be;border-radius:50%;transform:rotate(-17deg) scaleY(.43)}
+.skyline{inset:35% 0 0;background:linear-gradient(transparent 75%,#201e38 75%)}
+.postcard::before{content:'';position:absolute;z-index:1;inset:66% 0 0;pointer-events:none;background:linear-gradient(160deg,transparent 0 45%,#ffc89a 45.5% 46%,transparent 46.5% 51%,#ae779b 51.5% 52%,transparent 52.5%),linear-gradient(24deg,transparent 0 38%,#76cbbd 38.5% 39%,transparent 39.5% 44%,#76cbbd80 44.5% 45%,transparent 45.5%),linear-gradient(transparent,#111326 82%)}
+.portraits,.postcard-caption,.postcard-stamp{z-index:2}
+.portraits{right:9%;bottom:4%;filter:none}.portraits .is-b{bottom:12px}
+@media(max-width:370px){.portraits{right:3%}.postcard-caption small{display:none}}
+.mark{border:1px solid #fff4df;box-shadow:inset 0 0 0 2px #a96164}
+.mark .envelope{position:relative}.mark .envelope::after{content:'';position:absolute;top:49%;left:50%;width:23%;aspect-ratio:1;border:1px solid #fff4df;transform:translate(-50%,-50%) rotate(45deg);background:#6a3e64}
+.cell:not(.wall){background:radial-gradient(circle,#9082a8 0 1px,transparent 1.5px),linear-gradient(145deg,#403753,#2c263f)}
+.goal{border-width:2px}.goal::after{opacity:.72}.goal b{bottom:auto;top:0;left:0;z-index:3}.goal[data-arrived]{outline:1px solid currentColor;outline-offset:1px}.goal[data-arrived]::before{z-index:3}
+.token{z-index:2}
+.bot{width:70%;height:55%;padding:0;place-items:center;border-radius:16%;border-color:#142330;background:linear-gradient(155deg,#f6ffe8,var(--team) 38%,var(--trim));box-shadow:inset 0 -2px #18253888,0 2px #101326}
+.bot::before{inset:-24% 16% 94%}
+.bot::after{inset:84% 8% -16%;height:auto;border-radius:2px;background:linear-gradient(90deg,#132639 0 23%,transparent 23% 77%,#132639 77%);z-index:-1}
+.is-b .bot{width:64%;height:61%;border-radius:52% 52% 32% 32%;background:radial-gradient(circle at 33% 21%,#fff3cf 0 10%,transparent 13%),linear-gradient(150deg,#fff4da,var(--team) 45%,var(--trim))}
+.is-b .bot::after{inset:83% -13% 4%;height:auto;border-radius:50%;background:var(--trim);box-shadow:0 1px #22182b;z-index:-1}
+.bot b{z-index:1;min-width:1.15em;padding:0 .08em;border-radius:2px;text-align:center;font-size:clamp(10px,1.35vw,16px);line-height:1.05;background:#11192c;color:#fff9ed}
+.is-b .bot b{border-radius:50%}.portraits .bot b{font-size:clamp(12px,2vw,19px)}
+.impact{right:auto;left:50%;top:0;transform:translateX(-50%);z-index:2;min-width:11px;font:900 11px/10px system-ui}
+.token[data-blocked] .bot{outline-style:dashed}
+.quests button[aria-pressed=true],.chapters button[aria-pressed=true]{border:2px solid currentColor;text-decoration-thickness:2px;text-underline-offset:2px}
+.stamp::before{border-radius:2px;outline:1px dotted currentColor;outline-offset:-4px}
+#qa-trend{padding:.45rem .6rem;border:1px solid currentColor;border-radius:4px;color:var(--hit)}
+#qa-trend[data-increasing=true]{color:var(--mint)}
+#qa-ladder,#qa-strategy-rows{padding:0;list-style:none}
+#qa-ladder li,#qa-strategy-rows li{padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#qa-ladder li{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:6px;align-items:start}
+#qa-ladder b,#qa-ladder small{display:block;overflow-wrap:anywhere}
+#qa-ladder b{color:var(--ink)}
+#qa-ladder meter{display:block;width:100%;height:.75rem;margin:3px 0;accent-color:var(--mint)}
+#qa-ladder meter::-webkit-meter-optimum-value{background:var(--mint)}
+#qa-ladder meter::-moz-meter-bar{background:var(--mint)}
+#qa-ladder li[data-stalled] b{color:var(--hit)}
+/* Keep labels, borders and result symbols when decorative colors are suppressed. */
+@media (forced-colors: active) {
+  #board .cell{box-shadow:none;border:1px solid GrayText}
+  #board .wall{border:2px solid CanvasText}
+  #board .wall::before{content:'▧';display:grid;place-items:center;color:CanvasText;border:0;font:700 13px/1 monospace}
+  #board .wall::after,#board .bot::before,#board .bot::after{display:none}
+  #board .bot,#board .bot b,#board .goal,#board .goal b{background:Canvas;color:CanvasText}
+  #board .bot{border:1px solid CanvasText}
+  #board .goal::after,#board .goal b{border:1px solid CanvasText}
+  #board .goal[data-arrived]{border:2px solid CanvasText;outline-color:CanvasText}
+  #board .goal[data-arrived]::before,#board .impact{forced-color-adjust:none;background:Highlight;color:HighlightText;border:1px solid HighlightText}
+  .chapters button[aria-pressed=true],.quests button[aria-pressed=true],.keypad button.pressed{border:2px solid Highlight}
+  button:focus-visible,summary:focus-visible{outline-color:Highlight}
+}
+</style>
+<script defer src="./game.js"></script>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="brand"><span class="mark" aria-hidden="true"><i class="envelope"></i></span><span>COUNTERPOST<small>심야 우편 관제국</small></span></div>
+  <span class="signal" aria-hidden="true"><i></i> NIGHT SERVICE</span>
+  <strong id="progress">완료 0/100</strong>
+</header>
+<main>
+<section class="brief" aria-labelledby="title">
+  <div class="eyebrow"><span></span> 야간 노선 <i></i> 5장 · 100개 퀘스트</div>
+  <h1 id="title">엇갈린 <em>배달부<span>.</span></em></h1>
+  <p class="intro">하나의 신호로 두 배달부를 움직이세요.<br class="wide"> A와 B가 각자의 목적지에 동시에 있어야 성공입니다.</p>
+  <div class="postcard" aria-hidden="true">
+    <div class="moon"></div><div class="stars">✦</div>
+    <div class="skyline"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="portraits"><div class="token is-a"><span class="bot"><b>A</b></span></div><div class="token is-b"><span class="bot"><b>B</b></span></div></div>
+    <span class="postcard-caption"><small>FIELD POSTCARD / 01</small><b>달빛 교차로</b></span><span class="postcard-stamp">CP<br>00:00</span>
+  </div>
+  <div class="rules" aria-label="이동 규칙">
+    <div><b aria-hidden="true">↕</b><span>위·아래 <strong>같은 방향</strong></span></div>
+    <div><b aria-hidden="true">↔</b><span>좌·우 <strong>A는 입력 방향, B는 반대</strong></span></div>
+  </div>
+  <details id="picker">
+    <summary>퀘스트 선택 <span id="current">001</span></summary>
+    <div id="chapters" class="chapters" role="group" aria-label="장 선택"></div>
+    <p id="chapter-info" aria-live="polite"></p>
+    <div id="quests" class="quests" role="group" aria-label="퀘스트 선택"></div>
+    <p class="picker-note">★ 최단 완료 · ✓ 완료 · 점선은 잠김<br>다른 퀘스트를 고르면 진행 중인 판은 종료됩니다.</p>
+  </details>
+  <p id="save-note" role="status" hidden>저장이 제한되어 이 세션에서만 기록됩니다.</p>
+  <noscript><p>플레이하려면 JavaScript를 켜 주세요.</p></noscript>
+</section>
+<section class="play" aria-labelledby="map-title">
+  <div class="hud">
+    <div class="map-label"><span class="locator" aria-hidden="true"></span><div><small id="map-chapter">1장 / 입문</small><strong id="map-title">001 · 첫 신호</strong><small id="difficulty"></small></div></div>
+    <div class="stats"><div>남은 이동<b id="left">12</b></div><div>시간<b id="clock">00:00</b></div></div>
+  </div>
+  <div id="meter" aria-hidden="true"><i id="meter-fill"></i></div>
+  <div class="map-index" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+  <div class="map-frame">
+    <div class="map-side" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+    <div id="board" role="img" aria-label="5행 5열 배달 지도"></div>
+  </div>
+  <div class="controls">
+    <div class="keypad" role="group" aria-label="화면 방향 버튼 (키보드 방향키도 사용 가능)">
+      <button type="button" data-dir="ArrowLeft" aria-label="왼쪽" disabled>←</button>
+      <button type="button" data-dir="ArrowUp" aria-label="위" disabled>↑</button>
+      <button type="button" data-dir="ArrowDown" aria-label="아래" disabled>↓</button>
+      <button type="button" data-dir="ArrowRight" aria-label="오른쪽" disabled>→</button>
+    </div>
+    <div class="legend" aria-label="배달부와 목적지"><b class="is-a">A → a</b><b class="is-b">B → b</b></div>
+  </div>
+  <div id="mission" data-state="intro">
+    <div id="message" role="status" aria-atomic="true"><strong id="headline">배달 준비</strong><span id="detail">시작을 누른 뒤 방향키나 화면 방향 버튼을 사용하세요.</span></div>
+    <div class="actions"><button id="start" type="button">시작</button><button id="next" type="button" hidden>다음 퀘스트 →</button></div>
+  </div>
+  <div class="map-foot"><span id="phase">대기 중</span><span>이 판 최고점 <b id="record">—</b></span><span>최고점 합계 <b id="total">0</b></span></div>
+</section>
+<details class="guide">
+  <summary>배달 수첩 <span>우표 <b id="album">0/5</b> · 공략</span></summary>
+  <p class="guide-rule">한 장의 퀘스트 20개를 모두 완료하면 기념 우표를 받습니다.</p>
+  <ul class="stamps" id="stamps" aria-label="기념 우표 수집 현황"></ul>
+  <p class="guide-rule">벽이나 지도 끝에 막힌 배달부만 멈춥니다. 둘 다 막히면 이동 횟수를 쓰지 않아요. 목적지에 도착해도 고정되지 않습니다.</p>
+  <ol class="ladder" aria-label="장별 배달 요령">
+    <li><span>001–020</span><div><strong>첫 야간 배달</strong> 첫 배달 뒤에는 벽 없는 세 퀘스트에서 방향 감각을 익힙니다.</div></li>
+    <li><span>021–040</span><div><strong>셔터 골목</strong> 한 명만 벽에 걸어서 둘 사이 간격을 바꿔 보세요.</div></li>
+    <li><span>041–060</span><div><strong>돌아오는 편지</strong> 051–060에서는 먼저 도착한 배달부를 잠시 빼내야 합니다.</div></li>
+    <li><span>061–080</span><div><strong>긴 우회로</strong> 목적지 바로 앞보다 벽 사이 통로를 먼저 찾아보세요.</div></li>
+    <li><span>081–100</span><div><strong>새벽 마감</strong> 마지막 10개는 최단 경로보다 한 번만 더 이동할 수 있어요.</div></li>
+  </ol>
+  <p class="guide-rule"><strong>성공: 100 + 남은 이동 × 10점</strong> · 실패: 0점. 시간은 점수에 포함되지 않으며, 탭이 숨겨지면 멈춥니다. 최단 성공 시 ★, 그 외 성공 시 ✓를 받습니다.</p>
+</details>
+</main>
+<details class="guide" id="release-panel" hidden>
+  <summary>출시 검수 · 로컬 기록</summary>
+  <p>새 기록의 001을 시작하고 → 한 번 뒤 캠페인 검사를 실행하세요. JSON에 남는 오류·리소스 기록은 참고용입니다. 네트워크 차단과 외부 요청·콘솔 오류 유무, 실기기 터치, 저장, ZIP 용량은 별도로 확인하세요.</p>
+  <div class="actions">
+    <button id="qa-run" type="button">캠페인·전략 검사</button>
+    <button id="qa-layout" type="button">현재 화면 기록</button>
+    <button id="qa-download" type="button" disabled>검수 JSON 저장</button>
+  </div>
+  <p id="qa-status" role="status"></p>
+  <p id="qa-sample" class="guide-rule" role="status" hidden></p>
+  <section id="qa-campaign" aria-labelledby="qa-campaign-title" hidden>
+    <h3 id="qa-campaign-title">장별 최단 이동 중앙값</h3>
+    <p class="guide-rule">제한 안에 완주한 경로가 20개인 장만 이동 수, 퀘스트 번호 순으로 정렬해 10·11위의 평균을 비교합니다. 다시 계산한 유효 경로 수·범위·중앙값을 엔진 요약과 대조합니다. 이 화면은 체감 난이도나 ZIP 감사 결과가 아닙니다.</p>
+    <p id="qa-trend"></p>
+    <ol id="qa-ladder"></ol>
+  </section>
+  <section id="qa-strategy" aria-labelledby="qa-strategy-title" hidden>
+    <h3 id="qa-strategy-title">전략 비교 · 최단 우선 / B 먼저</h3>
+    <p class="guide-rule">같은 100개 지도를 실제 이동·채점 규칙으로 비교합니다. B 먼저는 처음 찾은 B 도착 상태 하나에서 완주를 시도합니다. 초과 이동 중앙값은 각 전략의 성공 판만, 평균 점수 차이(최단−B)는 실패 0점을 포함합니다. 플레이어 표본이 아닙니다.</p>
+    <p id="qa-strategy-note"></p>
+    <ol id="qa-strategy-rows"></ol>
+  </section>
+  <textarea id="qa-report" aria-label="검수 결과 JSON" readonly rows="6" wrap="off" style="width:100%;max-width:100%;resize:vertical"></textarea>
+</details>
+<footer><span>COUNTERPOST / 심야 우편 관제국</span><span>배달 기록 · 001–100</span></footer>
+</div>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const panel = get('release-panel'), download = get('qa-download');
+  const output = get('qa-report'), status = get('qa-status'), sampleNote = get('qa-sample');
+  const report = {format:'counterpost-qa-4',uiRevision:'counterpost-c12-sample-review',startup:null,checks:null,layout:[]};
+  const reveal = () => { panel.hidden = location.hash !== '#qa'; if (!panel.hidden) panel.open = true; };
+  reveal();
+  window.addEventListener('hashchange', reveal);
+  function refreshReport() {
+    report.diagnostics = window.readQaDiagnostics();
+    output.value = JSON.stringify(report, null, 2);
+  }
+  function exportReport(message) {
+    refreshReport();
+    download.disabled = false;
+    status.textContent = message;
+  }
+  function context() {
+    return {at:new Date().toISOString(),protocol:location.protocol,browser:navigator.userAgent,
+      gameReady:window.gameReady === true,quest:get('current').textContent,
+      phase:get('phase').dataset.state || null,left:Number(get('left').textContent),
+      board:get('board').getAttribute('aria-label'),clock:get('clock').textContent,progress:get('progress').textContent};
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const sample = context();
+    // Resource timings are diagnostic only; they cannot prove network isolation.
+    report.startup = {...sample,page:location.pathname,
+      observedResourceProtocols:performance.getEntriesByType('resource').map(r => new URL(r.name,location.href).protocol),
+      fresh001Expected:sample.gameReady && sample.quest === '001' && sample.phase === 'intro' &&
+        sample.left === 12 && sample.clock === '00:00' && sample.progress === '완료 0/100'};
+  }, {once:true});
+  function reviewSample(sample) {
+    const fresh001 = report.startup?.fresh001Expected === true;
+    // Down also leaves 11 moves, but produces a different pair of positions.
+    const right001 = sample.gameReady && sample.quest === '001' && sample.phase === 'play' &&
+      sample.left === 11 && sample.progress === '완료 0/100' &&
+      sample.board?.startsWith('5행 5열. A 5행 2열, B 4행 4열.') === true;
+    const fileProtocol = sample.protocol === 'file:';
+    const issues = [];
+    if (!fresh001) issues.push('새 Chrome 프로필에서 해제본을 열어 001 대기 상태부터 기록하세요.');
+    if (!right001) issues.push('001에서 시작 또는 다시 시작을 누른 뒤 → 한 번만 입력하고 재검사하세요.');
+    if (!fileProtocol) issues.push('현재 실행은 file://가 아니므로 진단용입니다.');
+    sampleNote.hidden = false;
+    sampleNote.textContent = issues.length ? `출시용 실행 표본 보류 · ${issues.join(' ')}` :
+      '실행 표본: file:// · 새 001 대기 및 → 1회 뒤 배치 일치. 동일 ZIP·네트워크 차단은 별도 대조가 필요합니다.';
+    return {fresh001,right001,fileProtocol,issues};
+  }
+  function showDifficulty(campaign) {
+    const id = n => String(n).padStart(3,'0');
+    const quests = campaign.questsByNumber;
+    if (!Array.isArray(quests) || quests.length !== 100) throw new Error('퀘스트 기록 100개가 필요합니다.');
+    const excluded = [], summaryMismatch = [], criteria = [];
+    const ranges = [[3,8],[8,11],[11,16],[16,19],[19,24]];
+    const summaryLabels = {covered:'유효 경로 수',range:'이동 범위',median:'중앙값'};
+    const chapters = ranges.map(([lo,hi],i) => {
+      const ranked = [], issues = excluded[i] = [], invalid = criteria[i] = [];
+      for (let j = i*20; j < (i+1)*20; j++) {
+        const q = quests[j], quest = id(j+1);
+        let reason;
+        if (q?.quest !== quest) reason = '번호 불일치';
+        else if (!Number.isInteger(q.minMoves) || q.minMoves <= 0 || q.minMoves >= 625 || !Number.isInteger(q.limit)) reason = '이동 수 또는 제한 오류';
+        else if (q.minMoves > q.limit) reason = '이동 제한 초과';
+        else if (q.cleared !== true) reason = '미해결';
+        if (reason) { issues.push({quest,reason}); continue; }
+        ranked.push(q);
+        const spare = j > 0 && j < 4 ? 5 : j < 20 ? 4 : j < 50 ? 3 : j < 90 ? 2 : 1;
+        const reasons = [];
+        if (q.minMoves < lo || q.minMoves > hi) reasons.push('최단 이동 범위');
+        if (q.limit-q.minMoves !== spare || q.spareMoves !== spare || (!j && q.limit !== 12)) reasons.push('이동 제한·여유');
+        if (q.matchesPlan !== true) reasons.push('게임 계획 불일치');
+        if (reasons.length) invalid.push({quest,reason:reasons.join('·')});
+      }
+      ranked.sort((a,b) => a.minMoves-b.minMoves || Number(a.quest)-Number(b.quest));
+      const covered = ranked.length, comparable = covered === 20;
+      const middle = comparable ? ranked.slice(9,11).map(({quest,minMoves}) => ({quest,minMoves})) : [];
+      const median = comparable ? (middle[0].minMoves+middle[1].minMoves)/2 : null;
+      const range = covered ? `${ranked[0].minMoves}–${ranked[covered-1].minMoves}` : null;
+      const summary = campaign.chapters?.[i], rebuilt = {covered,range,median};
+      summaryMismatch[i] = Object.keys(rebuilt).filter(key => summary?.[key] !== rebuilt[key]);
+      return {chapter:i+1,covered,middle,median,comparable};
+    });
+    const medians = chapters.map(row => row.median), scale = Math.max(24,...medians);
+    const adjacentDeltas = medians.slice(1).map((n,i) => n === null || medians[i] === null ? null : n-medians[i]);
+    // Keep the actual deltas even when a stored summary misreports them or the sample is incomplete.
+    const measuredIncrease = adjacentDeltas.every(n => n !== null && n > 0);
+    const trendMismatch = campaign.increasingMedians !== measuredIncrease;
+    const summaryIssues = summaryMismatch.flatMap((fields,i) => fields.length ? [{chapter:i+1,fields}] : []);
+    const summariesMatch = !summaryIssues.length && !trendMismatch;
+    const strictlyIncreasing = measuredIncrease && summariesMatch;
+    const states = adjacentDeltas.map((d,i) => d === null ? '비교 불가' : d <= 0 ? (d === 0 ? '정체' : '역전') :
+      [i,i+1].some(c => criteria[c].length || summaryMismatch[c].length) ? '수치 상승 · 기록 점검' : '상승');
+    const rows = chapters.map(({median,covered,middle},i) => {
+      const diff = adjacentDeltas[i-1], review = summaryMismatch[i].length > 0 || criteria[i].length > 0 ||
+        (i > 0 && states[i-1] !== '상승') || (i < 4 && states[i] !== '상승');
+      const row = document.createElement('li'), chapter = document.createElement('span');
+      const details = document.createElement('div'), label = document.createElement('b');
+      chapter.textContent = `${i+1}장 · ${id(i*20+1)}–${id((i+1)*20)}`;
+      row.toggleAttribute('data-stalled',review);
+      const change = !i ? '' : ` · ${i}→${i+1}장 ${diff === null ? '' : `${diff > 0 ? '+' : ''}${diff}회 `}${states[i-1]}`;
+      label.textContent = `${median === null ? '계산 불가' : `중앙값 ${median}회`} · 경로 ${covered}/20${change}`;
+      details.append(label);
+      if (median !== null) {
+        const bar = document.createElement('meter');
+        bar.max = scale; bar.value = median; bar.setAttribute('aria-hidden','true');
+        details.append(bar);
+      }
+      const describe = issues => issues.map(q => `${q.quest}번 (${q.reason})`).join(', ');
+      const basis = document.createElement('small'), fields = summaryMismatch[i];
+      basis.textContent = (middle.length ? `10·11위: ${middle.map(q => `${q.quest}번 ${q.minMoves}회`).join(' / ')}` : `제외: ${describe(excluded[i])}`) +
+        (fields.length ? ` · 게임 요약 불일치: ${fields.map(key => summaryLabels[key]).join('·')}` : '') +
+        (criteria[i].length ? ` · 기준 미달: ${describe(criteria[i])}` : '');
+      details.append(basis);
+      row.append(chapter,details);
+      return row;
+    });
+    const criteriaIssues = criteria.flat(), excludedQuests = excluded.flat();
+    const localDifficultyPassed = strictlyIncreasing && criteriaIssues.length === 0;
+    get('qa-ladder').replaceChildren(...rows);
+    const trend = get('qa-trend');
+    trend.dataset.increasing = String(localDifficultyPassed);
+    const verdict = medians.includes(null) ? '비교 불가' : !measuredIncrease ? '미충족' :
+      !summariesMatch ? '수치 상승 · 기록 점검' : criteriaIssues.length ? '수치 상승 · 퀘스트 기준 미달' : '충족';
+    trend.textContent = `1→5장 엄격 상승 기준: ${verdict} · 공통 눈금 0–${scale}회` +
+      (summaryIssues.length ? ` · 게임 요약 불일치 ${summaryIssues.length}장` : '') +
+      (trendMismatch ? ' · 엔진 상승 판정 불일치' : '');
+    get('qa-campaign').hidden = false;
+    return {difficulty:{medians,adjacentDeltas,strictlyIncreasing},difficultyBasis:chapters,
+      difficultyReview:{criteriaIssues,excludedQuests,summaryIssues,trendMismatch,localDifficultyPassed}};
+  }
+  function showStrategies({campaign,balance,strategyArray}) {
+    const records = balance?.quests, stats = balance?.chapters;
+    const keys = ['shortest','bFirst'], issues = [], chapters = [];
+    const rows = get('qa-strategy-rows'), note = get('qa-strategy-note');
+    rows.replaceChildren();
+    get('qa-strategy').hidden = false;
+    const first = records?.[0], summary001 = balance?.firstQuest, scores = balance?.strategies;
+    const fields = ['cleared','moves','plannedMoves','left','score'];
+    if (first?.quest !== '001' || summary001?.quest !== '001' || keys.some(k =>
+        !first[k] || !summary001[k] || fields.some(f => first[k][f] !== summary001[k][f]))) {
+      issues.push('001 상세·요약 불일치');
+    }
+    if (!Array.isArray(scores) || !Array.isArray(strategyArray) || scores.length !== keys.length ||
+        strategyArray.length !== keys.length || scores[0]?.name === scores[1]?.name || keys.some((k,i) => {
+          const a = scores[i], b = strategyArray[i], score = first?.[k]?.score;
+          return typeof a?.name !== 'string' || !a.name.trim() || a.name !== b?.name ||
+            !Number.isFinite(score) || score !== a.score || score !== b?.score;
+        })) {
+      issues.push('001 상세·전략 점수 배열 불일치');
+    }
+    if (!Array.isArray(records) || records.length !== 100 || !Array.isArray(stats) || stats.length !== 5) {
+      issues.push('전략 기록 100개 또는 장별 요약 5개가 필요합니다.');
+    } else for (let i = 0; i < 5; i++) {
+      const part = records.slice(i*20,i*20+20), summary = stats[i];
+      const invalid = part.flatMap((q,j) => {
+        const index = i*20+j, route = campaign.questsByNumber[index];
+        const quest = String(index+1).padStart(3,'0');
+        const valid = x => typeof x?.cleared === 'boolean' && Number.isInteger(x.moves) && x.moves >= 0 &&
+          Number.isInteger(x.left) && x.left >= 0 && x.moves+x.left === route.limit &&
+          x.score === (x.cleared ? 100+x.left*10 : 0) && (!x.cleared || x.moves >= route.minMoves);
+        return route?.quest === quest && q?.quest === quest && q.shortest?.cleared === true &&
+          q.shortest.moves === route.minMoves && keys.every(k => valid(q[k])) ? [] : [quest];
+      });
+      if (invalid.length) {
+        issues.push(`${i+1}장 이동·점수 기록 점검: ${invalid.join(', ')}번`);
+        chapters.push({chapter:i+1,invalid});
+        continue;
+      }
+      const counts = key => {
+        const excess = part.filter(q => q[key].cleared).map(q => q[key].moves-q.shortest.moves).sort((a,b) => a-b);
+        const clears = excess.length;
+        return {clears,extraMovesMedian:clears ? (excess[Math.floor((clears-1)/2)]+excess[Math.floor(clears/2)])/2 : null};
+      };
+      const shortest = counts('shortest'), bFirst = counts('bFirst');
+      const meanScoreGap = part.reduce((sum,q) => sum+q.shortest.score-q.bFirst.score,0)/20;
+      const matchesSummary = summary?.chapter === i+1 && summary.meanScoreGap === meanScoreGap &&
+        [shortest,bFirst].every((s,k) => summary[keys[k]]?.clearRate === s.clears/20 && summary[keys[k]].extraMovesMedian === s.extraMovesMedian);
+      if (!matchesSummary) issues.push(`${i+1}장 전략 요약 불일치`);
+      chapters.push({chapter:i+1,shortest,bFirst,meanScoreGap,matchesSummary});
+    }
+    for (const row of chapters) {
+      const li = document.createElement('li');
+      const extra = s => s.extraMovesMedian === null ? '성공 판 없음' : `초과 ${s.extraMovesMedian}회`;
+      li.textContent = row.invalid ? `${row.chapter}장 · 집계 보류 · ${row.invalid.join(', ')}번` :
+        `${row.chapter}장 · 완주 ${row.shortest.clears}/20 / ${row.bFirst.clears}/20 · ${extra(row.shortest)} / ${extra(row.bFirst)} · 평균 차이 ${row.meanScoreGap}점${row.matchesSummary ? '' : ' · 요약 불일치'}`;
+      rows.append(li);
+    }
+    note.textContent = issues.length ? `전략 기록 점검 필요: ${issues.join(' · ')}` :
+      `001 · ${first.shortest.moves}회·${first.shortest.score}점 / ${first.bFirst.moves}회·${first.bFirst.score}점`;
+    return {chapters,issues,passed:issues.length === 0};
+  }
+  get('qa-run').onclick = () => {
+    const sample = context(), sampleReview = reviewSample(sample);
+    get('qa-campaign').hidden = get('qa-strategy').hidden = true;
+    get('qa-ladder').replaceChildren();
+    get('qa-strategy-rows').replaceChildren();
+    try {
+      if (!sample.gameReady) throw new Error('gameReady가 true가 아닙니다. 첫 콘솔 오류를 확인하세요.');
+      const result = window.runReleaseChecks();
+      const view = showDifficulty(result.campaign), strategyReview = showStrategies(result);
+      report.checks = {...sample,result,...view,strategyReview,sampleReview};
+      const medians = view.difficulty.medians.map(n => n === null ? '—' : `${n}회`).join(' → ');
+      const passed = result.passed && view.difficultyReview.localDifficultyPassed && strategyReview.passed;
+      exportReport(`장별 최단 이동 중앙값: ${medians} · 로컬 규칙과 데이터 검사 ${passed ? '통과' : '보류'}`);
+    } catch (error) {
+      get('qa-campaign').hidden = get('qa-strategy').hidden = true;
+      report.checks = {...sample,sampleReview,error:String(error)};
+      exportReport('검사를 완료하지 못했습니다. JSON과 콘솔을 확인하세요.');
+    }
+  };
+  get('qa-layout').onclick = () => {
+    const root = document.documentElement;
+    const viewport = {width:innerWidth,height:innerHeight,contentWidth:root.clientWidth,
+      devicePixelRatio,forcedColors:matchMedia('(forced-colors: active)').matches};
+    const keys = [...document.querySelectorAll('.keypad button[data-dir]')];
+    const pageWidth = root.scrollWidth;
+    const readRect = (el,id) => {
+      const {left,right,top,width,height} = el.getBoundingClientRect(), x = left + scrollX;
+      return {id,x,y:top+scrollY,width,height,
+        withinPageWidth:x >= -0.5 && right+scrollX <= viewport.contentWidth+0.5};
+    };
+    const buttons = [get('start'),get('next'),...keys].filter(el => !el.hidden).map(el => readRect(el,el.id || el.dataset.dir));
+    const board = get('board');
+    const rects = [readRect(board,'board'),...buttons];
+    const directions = buttons.filter(r => r.id.startsWith('Arrow'));
+    const noHorizontalOverflow = pageWidth <= viewport.contentWidth && rects.every(r => r.withinPageWidth && r.width > 0 && r.height > 0);
+    const directionsAtLeast44 = directions.length === 4 && directions.every(r => r.width >= 44 && r.height >= 44);
+    const measure = selector => [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length)
+      .map((el,i) => readRect(el,el.textContent.trim() || String(i+1)));
+    const cells = board.querySelectorAll('.cell');
+    const art = {visiblePostcard:measure('.postcard'),brandMark:measure('.mark'),firstTile:cells.length ? readRect(cells[0],'tile-1') : null,
+      tileCount:cells.length,couriers:measure('#board .bot'),courierLabels:measure('#board .bot b'),goals:measure('#board .goal'),
+      goalLabels:measure('#board .goal b'),arrivedGoals:measure('#board .goal[data-arrived]'),visibleImpacts:measure('#board .impact'),
+      selectedQuests:get('picker').open ? measure('#quests button[aria-pressed="true"]') : [],
+      visibleStamps:document.querySelector('main .guide').open ? measure('#stamps .stamp') : []};
+    const sample = context();
+    report.layout.push({...sample,viewport,pageWidth,rects,art,noHorizontalOverflow,directionsAtLeast44});
+    const summary = !sample.gameReady ? '초기화 미완료' : noHorizontalOverflow && directionsAtLeast44 ? '가로 폭·방향 버튼 치수 기준 충족' : '치수 기준 불일치';
+    exportReport(`${viewport.width}×${viewport.height} 화면 기록 ${report.layout.length}건 · ${summary}`);
+  };
+  download.onclick = () => {
+    refreshReport();
+    const result = report.checks?.result;
+    const url = URL.createObjectURL(new Blob([output.value],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `counterpost-${result ? `${result.buildId}-${result.campaignId}-${report.uiRevision}` : report.uiRevision}-${Date.now()}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  };
+  // Reading or copying the report must not move the couriers.
+  panel.addEventListener('keydown', e => e.stopPropagation());
+})();
+</script>
+</body>
+</html>

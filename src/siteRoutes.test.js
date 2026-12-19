@@ -16,7 +16,7 @@ test('content routes identify the complete locale path, including nested guide a
 
 test('shared navigation resolves at each tool and content route, including subdirectory deployment', () => {
   const currentPaths = ['/', '/kr/', '/us/', '/percent/', '/percent/us/', '/cooking/', ...contentRoutes.map(route => route.path)];
-  const pages = ['timer', 'calculator', 'cooking', 'about', 'contact', 'privacy', 'guides', 'focusGuide', 'percentGuide', 'cookingGuide'];
+  const pages = ['games', 'timer', 'calculator', 'cooking', 'about', 'contact', 'privacy', 'guides', 'focusGuide', 'percentGuide', 'cookingGuide'];
   for (const prefix of ['', '/project']) {
     for (const current of currentPaths) {
       for (const language of ['ko', 'en']) {

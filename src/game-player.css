@@ -1,0 +1,6 @@
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #172820; color: #f4efd9; font: 15px system-ui, sans-serif; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 3vw; }
+header a { display: inline-flex; min-height: 44px; align-items: center; color: #d9e1c5; text-underline-offset: 4px; }
+h1 { margin: 0; font-size: 1rem; }
+iframe { display: block; width: 100%; flex: 1; min-height: 0; border: 0; background: #121926; }

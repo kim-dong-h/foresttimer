@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONTENT_UPDATED, SITE_ORIGIN, contentRoutes, sitePath } from '../src/siteRoutes.js';
+import { SITE_ORIGIN, contentRoutes, sitePath } from '../src/siteRoutes.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -51,10 +51,13 @@ for (const route of contentRoutes) {
   await writeFile(target, html, 'utf8');
 }
 
-const paths = ['/', '/us/', '/percent/', '/percent/us/', '/cooking/', ...contentRoutes.map(route => route.path)];
+const paths = ['/', '/us/', '/percent/', '/percent/us/', '/cooking/', '/games/couriers/', '/games/orbit-ward/', ...contentRoutes.map(route => route.path)];
 await writeFile(path.join(root, 'public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map(url => `  <url><loc>${SITE_ORIGIN}${url}</loc>${contentRoutes.some(route => route.path === url) ? `<lastmod>${CONTENT_UPDATED}</lastmod>` : ''}</url>`).join('\n')}
+${paths.map(url => {
+  const updated = contentRoutes.find(route => route.path === url)?.updated;
+  return `  <url><loc>${SITE_ORIGIN}${url}</loc>${updated ? `<lastmod>${updated}</lastmod>` : ''}</url>`;
+}).join('\n')}
 </urlset>
 `, 'utf8');
 console.log(`Generated ${contentRoutes.length} content entries and sitemap.`);
