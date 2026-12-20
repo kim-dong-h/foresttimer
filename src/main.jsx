@@ -369,7 +369,7 @@ export function App({ language = languageFromPath(), pathname = globalThis.locat
 // Directory URLs without a trailing slash can reach the static HTML fallback.
 // Normalize before mounting so tool URLs open their own entry pages.
 if (typeof window !== 'undefined') {
-  if (/\/(?:percent(?:\/us)?|cooking|games(?:\/(?:us|couriers|orbit-ward))?|(?:about|contact|privacy|guides(?:\/(?:focus-timer|percent-calculator|cooking-timer))?)(?:\/us)?)$/.test(window.location.pathname)) {
+  if (/\/(?:percent(?:\/us)?|cooking|games(?:\/(?:us|couriers))?|(?:about|contact|privacy|guides(?:\/(?:focus-timer|percent-calculator|cooking-timer))?)(?:\/us)?)$/.test(window.location.pathname)) {
     window.location.replace(`${window.location.pathname}/${window.location.search}${window.location.hash}`);
   } else {
     createRoot(document.getElementById('root')).render(<App />);

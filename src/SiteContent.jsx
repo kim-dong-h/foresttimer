@@ -124,7 +124,6 @@ export default function SiteContent({ page, language = 'ko', pathname = globalTh
         {page === 'games' && <div className="game-list">
           {[
             ['couriers', en ? 'Counterpost' : '엇갈린 배달부', en ? 'Guide two couriers with one set of arrows. Horizontal moves send them in opposite directions. Reach both mailboxes together through 100 puzzles. Korean interface.' : '방향키 하나로 두 배달부를 움직이세요. 좌우로는 서로 반대로 이동합니다. 100개의 지도에서 두 우편함에 동시에 도착하면 성공입니다.'],
-            ['orbit-ward', 'Orbit Ward', en ? 'Deploy units on a 7 × 5 board to defend the core through 100 waves. Select a unit card and click an empty tile to buy it.' : '7 × 5 보드에서 유닛 카드를 고르고 빈칸에 배치하세요. 적이 외곽을 한 바퀴 돌기 전에 막아 코어를 지키는 100웨이브 디펜스입니다. 게임 화면은 영어입니다.'],
           ].map(([slug, title, description]) => <section key={slug} className="game-card">
             <a href={siteHref('games', 'ko', pathname) + slug + '/'} aria-label={title}>
               <img src={siteHref('games', 'ko', pathname) + slug + '/preview.png'} alt="" width="640" height="360" />

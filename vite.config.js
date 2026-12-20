@@ -15,7 +15,6 @@ export default defineConfig({
         percent: fileURLToPath(new URL('./percent/index.html', import.meta.url)),
         percentUs: fileURLToPath(new URL('./percent/us/index.html', import.meta.url)),
         couriers: fileURLToPath(new URL('./games/couriers/index.html', import.meta.url)),
-        orbitWard: fileURLToPath(new URL('./games/orbit-ward/index.html', import.meta.url)),
         cooking: fileURLToPath(new URL('./cooking/index.html', import.meta.url)),
         ...Object.fromEntries(contentRoutes.map(route => [`info_${route.page}_${route.language}`, fileURLToPath(new URL(`.${route.path}index.html`, import.meta.url))])),
       },

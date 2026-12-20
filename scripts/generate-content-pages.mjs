@@ -51,7 +51,7 @@ for (const route of contentRoutes) {
   await writeFile(target, html, 'utf8');
 }
 
-const paths = ['/', '/us/', '/percent/', '/percent/us/', '/cooking/', '/games/couriers/', '/games/orbit-ward/', ...contentRoutes.map(route => route.path)];
+const paths = ['/', '/us/', '/percent/', '/percent/us/', '/cooking/', '/games/couriers/', ...contentRoutes.map(route => route.path)];
 await writeFile(path.join(root, 'public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map(url => {

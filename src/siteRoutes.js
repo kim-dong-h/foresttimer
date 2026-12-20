@@ -15,7 +15,7 @@ export const contentDefinitions = [
 ];
 
 export const contentRoutes = contentDefinitions.flatMap(([page, slug, titles, descriptions]) => ['ko', 'en'].map((language, index) => ({
-  page, language, updated: page === 'games' ? '2026-12-19' : CONTENT_UPDATED, path: `/${slug}/${language === 'en' ? 'us/' : ''}`, title: titles[index], description: descriptions[index],
+  page, language, updated: page === 'games' ? '2026-12-21' : CONTENT_UPDATED, path: `/${slug}/${language === 'en' ? 'us/' : ''}`, title: titles[index], description: descriptions[index],
 })));
 
 export function sitePath(page, language = 'ko') {

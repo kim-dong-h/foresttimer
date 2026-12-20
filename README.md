@@ -26,9 +26,8 @@ pnpm dev
 - `/cooking/` — 한국어 요리 타이머 (`/cooking`으로 접속해도 이동)
 - `/games/`, `/games/us/` — 한국어·영어 게임 목록
 - `/games/couriers/` — 엇갈린 배달부
-- `/games/orbit-ward/` — Orbit Ward
 
-게임 실행 파일은 `public/games/`에 있으며 일반 사이트 빌드에 포함됩니다. Orbit Ward는 Godot 4.7.1 단일 스레드 웹 내보내기를 사용합니다. 엔진 파일 `orbit.wasm.bin`은 gzip 압축된 WASM으로, 게임 로더가 브라우저에서 압축을 풉니다. 정적 서버에서는 이 파일을 별도의 `Content-Encoding: gzip` 지정 없이 제공합니다.
+게임 실행 파일은 `public/games/`에 있으며 일반 사이트 빌드에 포함됩니다.
 
 ## 사이트 정보와 사용 가이드
 
